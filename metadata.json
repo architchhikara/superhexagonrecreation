@@ -1,0 +1,6 @@
+{
+  "name": "Hexagon Zenith",
+  "description": "A high-speed hypnotic polygon-dodging arcade game inspired by Super Hexagon featuring procedural synth tracks, multiple difficulty levels, rotating hexagonal geometry, and immersive visual pulse effects.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
