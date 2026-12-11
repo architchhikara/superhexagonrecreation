@@ -43,7 +43,7 @@ Inside `App.tsx`, an `useEffect` hook runs `requestAnimationFrame(render)`:
 - **Collision Detection**: Maps the player's screen angle relative to the rotating polygon arena to determine exact side alignment and checks if an incoming wall intersects the player radius (~85px).
 
 ### 3. Audio & Music Synthesizer (`src/utils/audio.ts`)
-Instead of external audio files that might fail in sandboxes, `audioManager` uses the browser's **Web Audio API** (`AudioContext`) to generate real-time chiptune arpeggios, bass lines, and sound effect beeps.
+Instead of external audio files that might fail in sandboxes, `audioManager` uses the browser's **Web Audio API** (`AudioContext`) to generate real-time electronic arpeggios, bass lines, and sound effect beeps. Features 3 tracks (*Cyberpulse*, *Neon Drift*, *Hypergrid*).
 
 ---
 

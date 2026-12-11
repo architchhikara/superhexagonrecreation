@@ -1,10 +1,15 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 @import "tailwindcss";
 
 @layer base {
   body {
     font-family: 'JetBrains Mono', monospace;
-    background-color: #090a0f;
-    color: #f8fafc;
+    background-color: #1b3026;
+    color: #fffaed;
     overflow-x: hidden;
     user-select: none;
   }
@@ -14,17 +19,17 @@
   font-family: 'Orbitron', sans-serif;
 }
 
-/* Custom scrollbar and glow effects */
+/* Custom scrollbar with Ghibli forest green tones */
 ::-webkit-scrollbar {
   width: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #090a0f;
+  background: #1b3026;
 }
 ::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: #365c49;
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+  background: #47775f;
 }

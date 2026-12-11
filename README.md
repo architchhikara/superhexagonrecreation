@@ -4,18 +4,18 @@
 
 ---
 
-## ✨ Features
+## ✨ Features & Enhancements
 
-- **High-Performance 60fps HTML5 Canvas Engine**: Smooth rotation, pulsating background color palettes, screen shake, and particle explosion effects on collision.
+- **High-Performance 60fps HTML5 Canvas Engine**: Smooth rotation, psychedelic background color-shifting palettes, screen shake, and particle explosion effects on collision.
 - **Iconic Difficulty Tiers**: 
   - `Hexagon` (Level 1: 6 sides)
   - `Hexagoner` (Level 2: 6 sides, faster velocity)
   - `Hexagonest` (Level 3: 6 sides, intensive rotation)
   - `Hyper Hexagon` (Level 4: 8-sided octagonal madness)
 - **Super Hexagon Wall Variations**: Spiral staircases, alternating gates, wide double gaps, and tunnel maze bars.
-- **Engaging Chiptune Soundtracks**: Choose from 3 free built-in procedural synthwave tracks (*Courtesy*, *Focus*, *Distortion*).
+- **Engaging Synthwave Soundtracks**: Choose from 3 free built-in procedural electronic tracks (*Cyberpulse*, *Neon Drift*, *Hypergrid*) in the Settings menu.
 - **Speech Announcer**: Dynamic arcade voice prompts for game start and game over.
-- **Cross-Platform & Android Ready**: Responsive touch controls for mobile browsers plus native Capacitor integration to compile and install as an Android APK.
+- **Cross-Platform & Android APK Ready**: Responsive touch controls for mobile browsers plus native Capacitor integration to compile and install as an Android APK.
 
 ---
 
@@ -56,10 +56,11 @@
 
 ---
 
-## 📚 Documentation
+## 📚 Documentation & Guides
 - [Architecture Documentation (`docs/ARCHITECTURE.md`)](docs/ARCHITECTURE.md)
 - [Build Documentation (`docs/BUILD.md`)](docs/BUILD.md)
-- [Android Guide (`ANDROID_LOCAL_GUIDE.md`)](ANDROID_LOCAL_GUIDE.md)
+- [Beginner's Handbook (`docs/BEGINNER_GUIDE.md`)](docs/BEGINNER_GUIDE.md)
+- [Android Local Guide (`ANDROID_LOCAL_GUIDE.md`)](ANDROID_LOCAL_GUIDE.md)
 
 ---
 

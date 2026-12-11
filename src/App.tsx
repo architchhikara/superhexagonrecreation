@@ -7,7 +7,7 @@
  * @file App.tsx
  * @description Main application controller for Hexagon Zenith.
  * Manages game state machine, difficulty tiers, 60fps HTML5 Canvas rendering loop,
- * continuous touch/keyboard controls, and UI navigation.
+ * step-wise wave difficulty scaling, continuous touch/keyboard controls, and UI navigation.
  */
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
@@ -22,17 +22,15 @@ import { AchievementsView } from './components/AchievementsView';
 import { SettingsView } from './components/SettingsView';
 
 export default function App() {
-  // --- STATE MANAGEMENT ---
   const [gameState, setGameState] = useState<GameState>('TITLE');
   const [selectedLevel, setSelectedLevel] = useState<LevelConfig | null>(null);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [musicEnabled, setMusicEnabled] = useState<boolean>(true);
-  const [selectedTrack, setSelectedTrack] = useState<'courtesy' | 'focus' | 'distortion'>('courtesy');
+  const [selectedTrack, setSelectedTrack] = useState<'cyberpulse' | 'neondrift' | 'hypergrid'>('cyberpulse');
   const [highScores, setHighScores] = useState<HighScores>({});
   const [achievements, setAchievements] = useState<Achievement[]>(INITIAL_ACHIEVEMENTS);
   const [totalGamesPlayed, setTotalGamesPlayed] = useState<number>(0);
   
-  // Session results
   const [lastScoreTime, setLastScoreTime] = useState<number>(0);
   const [isNewHighScore, setIsNewHighScore] = useState<boolean>(false);
   const [currentRank, setCurrentRank] = useState<string>('BEGINNER');
@@ -50,13 +48,13 @@ export default function App() {
     level: LevelConfig | null;
     player: {
       angle: number;
-      radius: number; // Fixed orbit radius (85px) matching wall collision threshold
+      radius: number;
     };
     keys: {
       left: boolean;
       right: boolean;
     };
-    touchDir: number; // -1 for left, 1 for right, 0 for idle
+    touchDir: number;
     walls: Array<{
       side: number;
       distance: number;
@@ -82,6 +80,8 @@ export default function App() {
     }>;
     paletteCycleTimer: number;
     currentPaletteIdx: number;
+    currentPhase: number; // Step-wise wave phase (1, 2, 3, 4)
+    lastMilestoneAnnounced: number;
   }>({
     active: false,
     paused: false,
@@ -101,10 +101,12 @@ export default function App() {
     screenShake: 0,
     particles: [],
     paletteCycleTimer: 0,
-    currentPaletteIdx: 0
+    currentPaletteIdx: 0,
+    currentPhase: 1,
+    lastMilestoneAnnounced: 0
   });
 
-  // Load persisted high scores, achievements, and tracks from localStorage
+  // Load High Scores and Achievements on mount
   useEffect(() => {
     try {
       const savedScores = localStorage.getItem('hexagon_zenith_scores');
@@ -123,17 +125,16 @@ export default function App() {
       if (savedGames) setTotalGamesPlayed(parseInt(savedGames, 10));
 
       const savedTrack = localStorage.getItem('hexagon_zenith_track');
-      if (savedTrack && (savedTrack === 'courtesy' || savedTrack === 'focus' || savedTrack === 'distortion')) {
+      if (savedTrack && (savedTrack === 'cyberpulse' || savedTrack === 'neondrift' || savedTrack === 'hypergrid')) {
         setSelectedTrack(savedTrack);
       }
     } catch (e) {}
   }, []);
 
-  // Background music management synchronized with game session
+  // Music sync effect
   useEffect(() => {
-    if (gameState === 'PLAYING' && musicEnabled) {
+    if ((gameState === 'PLAYING' || gameState === 'SETTINGS') && musicEnabled) {
       audioManager.startMusic(selectedTrack, musicEnabled, () => {
-        // Trigger center pulse on beat
         gameStateRef.current.pulseIntensity = 1.0;
       });
     } else {
@@ -144,7 +145,6 @@ export default function App() {
     };
   }, [gameState, musicEnabled, selectedTrack]);
 
-  // Calculate skill rank based on survival duration
   const calculateRank = (time: number) => {
     if (time >= 60) return 'GODLIKE // ZENITH MASTER';
     if (time >= 45) return 'LEGENDARY // DIAMOND PILOT';
@@ -154,7 +154,6 @@ export default function App() {
     return 'BEGINNER // TRAINEE';
   };
 
-  // Evaluate and unlock achievements
   const checkAchievements = useCallback((survivalTime: number) => {
     setAchievements(prev => {
       const updated = prev.map(a => {
@@ -177,7 +176,6 @@ export default function App() {
     });
   }, [highScores, totalGamesPlayed, soundEnabled]);
 
-  // Start a new game session with selected level configuration
   const startGame = (level: LevelConfig) => {
     audioManager.init();
     setSelectedLevel(level);
@@ -207,15 +205,16 @@ export default function App() {
       screenShake: 0,
       particles: [],
       paletteCycleTimer: 0,
-      currentPaletteIdx: 0
+      currentPaletteIdx: 0,
+      currentPhase: 1,
+      lastMilestoneAnnounced: 0
     };
 
     setGameState('PLAYING');
-    audioManager.speak("Begin!", soundEnabled);
+    audioManager.speak("Begin.", soundEnabled);
     audioManager.playChord([261.63, 329.63, 392.00], 0.3, soundEnabled);
   };
 
-  // Handle player collision and game over sequence
   const handleGameOver = useCallback((finalTime: number) => {
     gameStateRef.current.active = false;
     audioManager.stopMusic();
@@ -246,7 +245,7 @@ export default function App() {
     setGameState('GAMEOVER');
   }, [highScores, selectedLevel, checkAchievements, soundEnabled]);
 
-  // Continuous keyboard controls (A/D & Arrow keys)
+  // Keyboard controls listener
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (!gameStateRef.current.active) return;
@@ -280,19 +279,30 @@ export default function App() {
   }, []);
 
   /**
-   * Generates Super Hexagon wall variations (Single gaps, spirals, alternating gates, tunnel bars).
+   * Spawns Super Hexagon wall variations based on step-wise difficulty phase (1, 2, 3, 4).
+   * Phase 1: Simple single gaps & alternating gates.
+   * Phase 2: Introduces spiral staircases.
+   * Phase 3: Introduces double wide gates & tunnel bars.
+   * Phase 4: Full intensive mix with rapid dense barriers.
    */
-  const spawnWallPattern = (sides: number) => {
+  const spawnWallPattern = (sides: number, phase: number) => {
     const state = gameStateRef.current;
     const level = state.level;
     if (!level) return;
     const spawnDist = Math.max(window.innerWidth, window.innerHeight) * 0.9;
-    const patternType = Math.floor(Math.random() * 5);
+    
+    // Pick pattern pool based on phase
+    let allowedPatternMax = 1; // Phase 1: only simple patterns
+    if (phase === 2) allowedPatternMax = 2; // Phase 2: adds spirals
+    else if (phase === 3) allowedPatternMax = 4; // Phase 3: adds tunnels & double gates
+    else if (phase >= 4) allowedPatternMax = 4; // Phase 4: full chaos
+
+    const patternType = Math.floor(Math.random() * (allowedPatternMax + 1));
     const baseColorIdx = Math.floor(Math.random() * level.colorScheme.walls.length);
 
     switch (patternType) {
       case 0: {
-        const gapSize = 2; 
+        const gapSize = phase >= 3 ? 1 : 2; // tighter gaps in later phases
         const randomGap = Math.floor(Math.random() * sides);
         for (let i = 0; i < sides; i++) {
           let isGap = false;
@@ -315,9 +325,27 @@ export default function App() {
         break;
       }
       case 1: {
+        const isEven = Math.random() > 0.5;
+        for (let w = 0; w < 2; w++) {
+          for (let i = 0; i < sides; i++) {
+            if ((i % 2 === 0) === isEven) {
+              state.walls.push({
+                side: i,
+                distance: spawnDist + (w * 105),
+                width: 34,
+                gapWidth: 1,
+                colorIdx: (baseColorIdx + w) % level.colorScheme.walls.length
+              });
+            }
+          }
+        }
+        break;
+      }
+      case 2: {
+        // Spiral staircase
         const startSide = Math.floor(Math.random() * sides);
-        const count = 3;
-        const spacing = 120;
+        const count = phase >= 4 ? 4 : 3;
+        const spacing = phase >= 4 ? 100 : 120;
         for (let s = 0; s < count; s++) {
           const activeSide = (startSide + s) % sides;
           for (let i = 0; i < sides; i++) {
@@ -334,33 +362,17 @@ export default function App() {
         }
         break;
       }
-      case 2: {
-        const isEven = Math.random() > 0.5;
-        for (let w = 0; w < 2; w++) {
-          for (let i = 0; i < sides; i++) {
-            if ((i % 2 === 0) === isEven) {
-              state.walls.push({
-                side: i,
-                distance: spawnDist + (w * 110),
-                width: 34,
-                gapWidth: 1,
-                colorIdx: (baseColorIdx + w) % level.colorScheme.walls.length
-              });
-            }
-          }
-        }
-        break;
-      }
       case 3: {
+        // Double wide gate
         const randomGap = Math.floor(Math.random() * sides);
         for (let w = 0; w < 2; w++) {
           for (let i = 0; i < sides; i++) {
-            if (i !== randomGap && i !== (randomGap + 1) % sides && i !== (randomGap + 2) % sides) {
+            if (i !== randomGap && i !== (randomGap + 1) % sides) {
               state.walls.push({
                 side: i,
-                distance: spawnDist + (w * 100),
+                distance: spawnDist + (w * 95),
                 width: 34,
-                gapWidth: 3,
+                gapWidth: 2,
                 colorIdx: (baseColorIdx + w) % level.colorScheme.walls.length
               });
             }
@@ -369,16 +381,17 @@ export default function App() {
         break;
       }
       case 4: {
+        // Tunnel maze bars
         const safeSide = Math.floor(Math.random() * sides);
-        for (let w = 0; w < 2; w++) {
-          const wallSide = (safeSide + w + 2) % sides;
+        for (let w = 0; w < 3; w++) {
+          const wallSide = (safeSide + w + 1) % sides;
           for (let i = 0; i < sides; i++) {
             if (i === wallSide) {
               state.walls.push({
                 side: i,
-                distance: spawnDist + (w * 100),
+                distance: spawnDist + (w * 85),
                 width: 34,
-                gapWidth: 2,
+                gapWidth: 1,
                 colorIdx: (baseColorIdx + w) % level.colorScheme.walls.length
               });
             }
@@ -390,7 +403,7 @@ export default function App() {
   };
 
   /**
-   * Main 60fps HTML5 Canvas rendering & collision detection pipeline.
+   * Main 60fps HTML5 Canvas rendering & step-wise difficulty escalation pipeline.
    */
   useEffect(() => {
     if (gameState !== 'PLAYING') return;
@@ -427,6 +440,23 @@ export default function App() {
         const currentTime = (Date.now() - state.startTime) / 1000;
         state.time = currentTime;
 
+        // --- STEP-WISE DIFFICULTY ESCALATION (NOT CONTINUOUS) ---
+        // Every 15 seconds, difficulty steps up to the next wave phase
+        let calculatedPhase = 1;
+        if (currentTime >= 45) calculatedPhase = 4;
+        else if (currentTime >= 30) calculatedPhase = 3;
+        else if (currentTime >= 15) calculatedPhase = 2;
+
+        if (calculatedPhase !== state.currentPhase) {
+          state.currentPhase = calculatedPhase;
+          audioManager.setPhase(calculatedPhase);
+          state.pulseIntensity = 1.5; // Big visual pulse on phase change
+          audioManager.playChord([523.25, 659.25, 783.99], 0.4, soundEnabled);
+          if (calculatedPhase === 2) audioManager.speak("Accelerating.", soundEnabled);
+          else if (calculatedPhase === 3) audioManager.speak("Critical velocity.", soundEnabled);
+          else if (calculatedPhase === 4) audioManager.speak("Maximum overdrive.", soundEnabled);
+        }
+
         // Background psychedelic palette cycle every 10s
         state.paletteCycleTimer += 0.016;
         if (state.paletteCycleTimer > 10) {
@@ -434,22 +464,24 @@ export default function App() {
           state.currentPaletteIdx = (state.currentPaletteIdx + 1) % 3;
         }
 
-        // Arena rotation evolution
+        // Arena rotation evolution (speeds up by phase)
         state.rotationTimer += 0.016;
         if (state.rotationTimer > 4.5) {
           state.rotationTimer = 0;
-          state.rotationSpeed = (Math.random() > 0.45 ? 1 : -1) * (level.rotationSpeed * (1 + Math.min(currentTime / 25, 1.6)));
+          const phaseMultiplier = 1 + (state.currentPhase - 1) * 0.35;
+          state.rotationSpeed = (Math.random() > 0.45 ? 1 : -1) * (level.rotationSpeed * phaseMultiplier);
         }
         state.rotation += state.rotationSpeed;
 
         state.pulseTimer += 0.08;
         state.pulseIntensity = Math.max(0, state.pulseIntensity - 0.05);
 
-        // Wall spawning timer
-        state.nextWallTimer -= 0.016 * level.speedMultiplier;
+        // Wall spawning timer (speeds up in steps per phase)
+        state.nextWallTimer -= 0.016 * level.speedMultiplier * (1 + (state.currentPhase - 1) * 0.2);
         if (state.nextWallTimer <= 0) {
-          spawnWallPattern(level.sides);
-          state.nextWallTimer = Math.max(1.5, 3.0 - (currentTime * 0.015));
+          spawnWallPattern(level.sides, state.currentPhase);
+          const baseSpawnInterval = 2.8 - (state.currentPhase * 0.35);
+          state.nextWallTimer = Math.max(1.1, baseSpawnInterval);
         }
 
         const sides = level.sides;
@@ -464,7 +496,7 @@ export default function App() {
 
         const currentSide = Math.floor(arenaRelAngle / angleStep) % sides;
 
-        const wallSpeed = (4.2 + (currentTime * 0.045)) * level.speedMultiplier;
+        const wallSpeed = (3.8 + (state.currentPhase * 0.8)) * level.speedMultiplier;
         for (let i = state.walls.length - 1; i >= 0; i--) {
           const w = state.walls[i];
           w.distance -= wallSpeed;
@@ -650,11 +682,12 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#090a0f] text-slate-100 flex flex-col selection:bg-cyan-500 selection:text-black">
+    <div className="min-h-screen bg-[#1b3026] text-[#fffaed] flex flex-col selection:bg-[#ffd166] selection:text-[#12221b]">
       <Header 
         setGameState={setGameState} 
         soundEnabled={soundEnabled} 
-        setSoundEnabled={setSoundEnabled} 
+        setSoundEnabled={setSoundEnabled}
+        onStartLevel={startGame}
       />
 
       <main className="flex-1 flex flex-col items-center justify-center p-4 md:p-8 relative">
@@ -665,6 +698,7 @@ export default function App() {
             highScores={highScores}
             achievements={achievements}
             selectedTrack={selectedTrack}
+            onStartLevel={startGame}
           />
         )}
 
@@ -689,6 +723,10 @@ export default function App() {
                 <div className="px-3 py-1.5 rounded-lg bg-black/60 border border-slate-800 backdrop-blur-md">
                   <span className="text-[10px] text-slate-400 block tracking-wider">SURVIVAL TIME</span>
                   <span className="text-lg font-black font-orbitron text-white tracking-widest">{formatTime(gameStateRef.current.time)}</span>
+                </div>
+                <div className="px-3 py-1.5 rounded-lg bg-black/60 border border-slate-800 backdrop-blur-md hidden sm:block">
+                  <span className="text-[10px] text-slate-400 block tracking-wider">WAVE PHASE</span>
+                  <span className="text-lg font-black font-orbitron text-amber-400">PHASE {gameStateRef.current.currentPhase}</span>
                 </div>
               </div>
 

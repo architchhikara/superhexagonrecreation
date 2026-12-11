@@ -5,12 +5,11 @@
 
 /**
  * @file LevelSelect.tsx
- * @description Difficulty tier selection screen allowing players to pick Hexagon, Hexagoner,
- * Hexagonest, or Hyper Hexagon based on unlock requirements and high score records.
+ * @description Studio Ghibli realm selection screen with cozy forest green cards and gold highlights.
  */
 
 import React from 'react';
-import { ArrowLeft, CheckCircle2, Play } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Play, Sparkles } from 'lucide-react';
 import { GameState, LevelConfig, HighScores } from '../types';
 import { LEVELS } from '../constants';
 
@@ -33,15 +32,14 @@ export function LevelSelect({ setGameState, highScores, onStartLevel }: LevelSel
         <div>
           <button 
             onClick={() => setGameState('TITLE')} 
-            className="inline-flex items-center gap-2 text-xs font-semibold text-slate-400 hover:text-cyan-400 mb-2 transition-colors"
+            className="inline-flex items-center gap-2 text-xs font-semibold text-[#9bb0a5] hover:text-[#ffd166] mb-2 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" /> Back to Title
           </button>
-          <h2 className="text-3xl font-black font-orbitron tracking-tight text-white">SELECT DIFFICULTY TIER</h2>
+          <h2 className="text-3xl font-black font-orbitron tracking-tight text-[#fffaed]">CHOOSE YOUR REALM</h2>
         </div>
       </div>
 
-      {/* Level Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {LEVELS.map((level, idx) => {
           const best = highScores[level.id]?.time || 0;
@@ -51,45 +49,47 @@ export function LevelSelect({ setGameState, highScores, onStartLevel }: LevelSel
           return (
             <div 
               key={level.id}
-              className={`relative p-6 rounded-2xl border transition-all flex flex-col justify-between ${
+              className={`relative p-6 rounded-3xl border transition-all flex flex-col justify-between shadow-lg ${
                 isUnlocked 
-                  ? 'bg-slate-900/80 border-slate-800 hover:border-cyan-500/50 hover:shadow-xl hover:shadow-cyan-500/5 cursor-pointer group' 
-                  : 'bg-slate-950/40 border-slate-900 opacity-60 cursor-not-allowed'
+                  ? 'bg-[#203a2e]/90 border-[#2d5240] hover:border-[#8fbc8f] hover:shadow-[#8fbc8f]/10 cursor-pointer group' 
+                  : 'bg-[#162920]/40 border-[#1f382d] opacity-60 cursor-not-allowed'
               }`}
               onClick={() => isUnlocked && onStartLevel(level)}
             >
               <div>
                 <div className="flex items-center justify-between mb-3">
-                  <span className="text-xs font-bold font-orbitron tracking-wider text-cyan-400 px-2.5 py-1 rounded-md bg-cyan-500/10 border border-cyan-500/20">
-                    TIER {idx + 1} // {level.sides} SIDES
+                  <span className="text-xs font-bold font-orbitron tracking-wider text-[#ffd166] px-3 py-1 rounded-xl bg-[#ffd166]/10 border border-[#ffd166]/20">
+                    REALM {idx + 1} // {level.sides} SIDES
                   </span>
                   {isUnlocked ? (
-                    <span className="text-xs text-emerald-400 flex items-center gap-1 font-semibold">
+                    <span className="text-xs text-[#8fbc8f] flex items-center gap-1 font-semibold">
                       <CheckCircle2 className="w-3.5 h-3.5" /> UNLOCKED
                     </span>
                   ) : (
-                    <span className="text-xs text-slate-500 font-mono">
-                      Requires {level.unlockRequirement}s on previous tier
+                    <span className="text-xs text-[#9bb0a5] font-mono">
+                      Requires {level.unlockRequirement}s on previous realm
                     </span>
                   )}
                 </div>
 
-                <h3 className="text-2xl font-black font-orbitron text-white group-hover:text-cyan-300 transition-colors mb-1">
+                <h3 className="text-2xl font-black font-orbitron text-[#fffaed] group-hover:text-[#ffd166] transition-colors mb-1">
                   {level.name}
                 </h3>
-                <p className="text-xs text-slate-400 mb-6 font-mono">{level.subtitle}</p>
+                <p className="text-xs text-[#c8d6ce] mb-6 font-mono flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-[#ffd166]" /> {level.subtitle}
+                </p>
               </div>
 
-              <div className="pt-4 border-t border-slate-800/80 flex items-center justify-between">
+              <div className="pt-4 border-t border-[#2d5240] flex items-center justify-between">
                 <div>
-                  <span className="text-xs text-slate-500 block">PERSONAL BEST</span>
-                  <span className="text-lg font-black font-orbitron text-amber-400">
+                  <span className="text-xs text-[#9bb0a5] block">PERSONAL BEST</span>
+                  <span className="text-lg font-black font-orbitron text-[#ffd166]">
                     {best > 0 ? formatTime(best) : '00.00s'}
                   </span>
                 </div>
 
                 {isUnlocked && (
-                  <div className="w-10 h-10 rounded-xl bg-cyan-400/10 border border-cyan-400/30 flex items-center justify-center text-cyan-400 group-hover:bg-cyan-400 group-hover:text-black transition-all">
+                  <div className="w-11 h-11 rounded-2xl bg-[#ffd166]/10 border border-[#ffd166]/30 flex items-center justify-center text-[#ffd166] group-hover:bg-[#ffd166] group-hover:text-[#12221b] transition-all">
                     <Play className="w-4 h-4 fill-current ml-0.5" />
                   </div>
                 )}

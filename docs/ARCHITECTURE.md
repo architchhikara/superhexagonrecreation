@@ -32,6 +32,6 @@ Hexagon Zenith is a high-performance, reflex-based arcade game inspired by *Supe
 ## 3. Key Modules & Directory Structure
 - `/src/types.ts`: Domain type definitions (GameState, LevelConfig, HighScores, Achievement).
 - `/src/constants.ts`: Difficulty tier configurations, side counts, rotation speeds, and unlock criteria.
-- `/src/utils/audio.ts`: Polyphonic Web Audio synthesizer, multi-track chiptune music loops, and speech synthesis announcer.
+- `/src/utils/audio.ts`: Polyphonic Web Audio synthesizer, multi-track chiptune music loops (*Courtesy*, *Focus*, *Distortion*), and speech synthesis announcer.
 - `/src/components/`: Modular UI components following Google 60-30-10 design principles.
 - `/android/`: Capacitor native Android bridge for compiling `.apk` binaries.
